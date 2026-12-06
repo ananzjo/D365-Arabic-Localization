@@ -1,0 +1,37 @@
+{
+  "id": "7d6ae8a4-3e72-4e31-a93c-1c9712f48d67",
+  "name": "D365-BC-Arabic-Localization",
+  "publisher": "AZTECHJO",
+  "version": "2.0.0.1",
+  "brief": "Arabic captions for Base, System, Corrugated, Plant, and MSP (en-GB).",
+  "description": "Standalone Arabic UI translations for Business Central Base Application, System Application, Corrugated Samadhan, Plant and Maintenance, and MSP Specific, published under target-language en-GB.",
+  "privacyStatement": "https://aztechjo.com",
+  "EULA": "https://aztechjo.com",
+  "help": "https://aztechjo.com",
+  "url": "https://aztechjo.com",
+  "logo": "logo.png",
+  "dependencies": [],
+  "screenshots": [],
+  "platform": "28.0.0.0",
+  "application": "28.0.0.0",
+  "idRanges": [
+    {
+      "from": 50800,
+      "to": 50849
+    }
+  ],
+  "resourceExposurePolicy": {
+    "allowDebugging": true,
+    "allowDownloadingSource": true,
+    "includeSourceInSymbolFile": true
+  },
+  "runtime": "17.0",
+  "features": [
+    "NoImplicitWith",
+    "TranslationFile"
+  ],
+  "suppressWarnings": [
+    "AL1025"
+  ],
+  "target": "Cloud"
+}

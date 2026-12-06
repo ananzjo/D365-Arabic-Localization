@@ -1,0 +1,48 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+
+        // Publish
+
+        {
+            "name": "Publish: Production",
+            "request": "launch",
+            "type": "al",
+            "environmentType": "Production",
+            "environmentName": "Production",
+            "tenant": "b74e7439-6d68-49bf-a611-66a81c69d9eb",
+            "authentication": "AAD",
+            "breakOnError": "All",
+            "launchBrowser": true
+        },
+
+        {
+            "name": "Publish: Users_Sandbox",
+            "request": "launch",
+            "type": "al",
+            "environmentType": "Sandbox",
+            "environmentName": "Sandbox",
+            "tenant": "b74e7439-6d68-49bf-a611-66a81c69d9eb",
+            "authentication": "AAD",
+            "breakOnError": "All",
+            "launchBrowser": true
+        },
+        // Attach
+        {
+            "name": "Attach: Sandbox",
+            "request": "attach",
+            "type": "al",
+            "environmentType": "Sandbox",
+            "environmentName": "Sandbox",
+            "tenant": "b74e7439-6d68-49bf-a611-66a81c69d9eb",
+            "authentication": "AAD",
+            "breakOnError": "All",
+            "breakOnRecordWrite": "None",
+            "enableSqlInformationDebugger": true,
+            "enableLongRunningSqlStatements": true,
+            "longRunningSqlStatementsThreshold": 500,
+            "numberOfSqlStatements": 10,
+            "breakOnNext": "WebServiceClient"
+        }
+    ]
+}

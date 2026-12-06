@@ -1,0 +1,17 @@
+{
+  // Large .xlf files (esp. Base Application ~84MB) exceed the editor/extension
+  // sync limit (~50MB) and can block opening even small files like app.json.
+  "files.maxMemoryForLargeFilesMB": 8192,
+  "editor.largeFileOptimizations": true,
+  "files.watcherExclude": {
+    "**/Translations/**/*.xlf": true,
+    "**/output/**": true
+  },
+  "search.exclude": {
+    "**/Translations/**/*.xlf": true,
+    "**/output/**": true
+  },
+  "files.exclude": {
+    "**/output/**": true
+  }
+}

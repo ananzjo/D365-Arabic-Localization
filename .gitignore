@@ -1,0 +1,10 @@
+# Built BC packages (rebuild from Translations via alc)
+output/*.app
+
+# Ad-hoc verification / scan artifacts
+output/*.txt
+
+# Downloaded compiler symbols, not project source
+.alpackages/
+.snapshots/
+.output/

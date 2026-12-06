@@ -1,0 +1,2 @@
+# Large translation files — use Git LFS after: git lfs install
+*.xlf filter=lfs diff=lfs merge=lfs -text

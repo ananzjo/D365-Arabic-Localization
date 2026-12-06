@@ -1,0 +1,641 @@
+report 70633779 "SAR Stock Register."
+{
+    DefaultLayout = RDLC;
+    RDLCLayout = '.\Report Layout\StockRegister.rdl';
+    Caption = 'Stock Register.';
+    ApplicationArea = All;
+
+    dataset
+    {
+        dataitem(Item; Item)
+        {
+            DataItemTableView = SORTING("No.")
+                                ORDER(Ascending)
+                                WHERE(Type = CONST(Inventory));
+            RequestFilterFields = "No.", "Inventory Posting Group", "Item Category Code", "Date Filter";
+            column(txtCustomer; txtCustomer)
+            {
+            }
+            column(decOpening; decOpening)
+            {
+            }
+            column(Increase; decPurchased + decTransferred + decOutput + decInAdjmt)
+            {
+            }
+            column(decPurchased; decPurchased)
+            { }
+            column(decTransferred; decTransferred)
+            { }
+            column(decOutput; decOutput)
+            { }
+            column(decSaleRet; decSaleRet)
+            {
+            }
+            column(decInAdjmt; decInAdjmt)
+            { }
+            column(Decrease; decSales + decTranOut + decConsump + decOutAdjmt)
+            {
+            }
+            column(decSales; decSales)
+            { }
+            column(decTranOut; decTranOut)
+            { }
+            column(decConsump; decConsump)
+            { }
+            column(decPurchRet; decPurchRet)
+            {
+            }
+            column(decClosing; decClosing)
+            {
+            }
+            column(decOutAdjmt; decOutAdjmt)
+            { }
+            column(InvPostingGrp; "Inventory Posting Group")
+            {
+            }
+            column(CompName; CompName)
+            {
+            }
+            column(Comp_Add; recComInfo.Address + ', ' + recComInfo."Address 2" + ', ' + recComInfo."Post Code")
+            {
+            }
+            column("Filter"; 'Stock Balance for the Period - ' + txtDateFilter)
+            {
+            }
+            column(DocNoCaption; 'Document No:')
+            {
+            }
+            column(DocNo; 'Document No:')
+            {
+            }
+            column(DateOfIssueCaption; 'Date Of Issue:')
+            {
+            }
+            column(DateOfIssue; 'Date Of Issue: ')
+            {
+            }
+            column(Revision; 'Revision:')
+            {
+            }
+            column(RevisionCode; 'Revision: ')
+            {
+            }
+            column(Description_Item; Item.Description)
+            {
+            }
+            column(closingQTY; decClosing)
+            {
+            }
+            column(AssemblyOutput; AssemblyOutput)
+            {
+            }
+            column(AssemblyConsumption; AssemblyConsumption)
+            {
+            }
+            column(No2_Item; Item."No. 2")
+            {
+            }
+            column(BaseUnitofMeasure_Item; Item."Base Unit of Measure")
+            {
+            }
+
+            trigger OnAfterGetRecord()
+            begin
+
+
+                decOpening := 0;
+                decPurchased := 0;
+                decTransferred := 0;
+                decOutput := 0;
+                decSaleRet := 0;
+                decInAdjmt := 0;
+                decSales := 0;
+                decTranOut := 0;
+                decConsump := 0;
+                decPurchRet := 0;
+                decOutAdjmt := 0;
+                decClosing := 0;
+                AssemblyOutput := 0;
+                AssemblyConsumption := 0;
+
+
+
+                txtCustomer := '';
+                txtCustomer := Item."No.";
+
+                //Opening Stock
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                recLedgerEntry.SETRANGE("Posting Date", 0D, dtStartDate - 1);
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                //recLedgerEntry.SETFILTER("Posting Date", '..%1', dtStartDate-1);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decOpening := recLedgerEntry.Quantity;
+                END;
+
+                //Inward During the Period
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Purchase);
+                recLedgerEntry.SETFILTER("Document Type", '%1|%2|%3', recLedgerEntry."Document Type"::"Purchase Receipt",
+                                                                   recLedgerEntry."Document Type"::"Purchase Invoice",
+                                                                   recLedgerEntry."Document Type"::" ");
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decPurchased := recLedgerEntry.Quantity;
+                END;
+
+
+
+                //Assembly Output
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::"Assembly Output");
+                recLedgerEntry.SETFILTER("Document Type", '%1|%2|%3|%4', recLedgerEntry."Document Type"::"Purchase Receipt",
+                                                                   recLedgerEntry."Document Type"::"Purchase Invoice",
+                                                                   recLedgerEntry."Document Type"::"Posted Assembly",
+                                                                   recLedgerEntry."Document Type"::" ");
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    AssemblyOutput := recLedgerEntry.Quantity;
+                END;
+
+
+                //Assembly Consumption
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::"Assembly Consumption");
+                recLedgerEntry.SETFILTER("Document Type", '%1|%2|%3|%4', recLedgerEntry."Document Type"::"Purchase Receipt",
+                                                                   recLedgerEntry."Document Type"::"Purchase Invoice",
+                                                                   recLedgerEntry."Document Type"::"Posted Assembly",
+                                                                   recLedgerEntry."Document Type"::" ");
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    AssemblyConsumption := -recLedgerEntry.Quantity;
+                END;
+
+
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Transfer);
+                recLedgerEntry.SETFILTER("Document Type", '%1|%2', recLedgerEntry."Document Type"::"Transfer Receipt",
+                                                                   recLedgerEntry."Document Type"::" ");
+                recLedgerEntry.SETFILTER(Quantity, '>0');
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decTransferred := recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Transfer);
+                recLedgerEntry.SETRANGE("Document Type", recLedgerEntry."Document Type"::"Transfer Shipment");
+                recLedgerEntry.SETFILTER(Quantity, '>0');
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decTransferred += recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Output);
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decOutput := recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Sale);
+                recLedgerEntry.SETFILTER("Document Type", '%1|%2', recLedgerEntry."Document Type"::"Sales Return Receipt",
+                                                                   recLedgerEntry."Document Type"::"Sales Credit Memo");
+                recLedgerEntry.SETFILTER(Quantity, '>0');
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decSaleRet := recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::"Positive Adjmt.");
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decInAdjmt := recLedgerEntry.Quantity;
+                END;
+
+                //Outward During the Period
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Sale);
+                recLedgerEntry.SETFILTER("Document Type", '%1|%2|%3', recLedgerEntry."Document Type"::"Sales Shipment",
+                                                                      recLedgerEntry."Document Type"::"Sales Invoice",
+                                                                      recLedgerEntry."Document Type"::" ");
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decSales := -recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Transfer);
+                recLedgerEntry.SETFILTER("Document Type", '%1|%2', recLedgerEntry."Document Type"::"Transfer Shipment",
+                                                                   recLedgerEntry."Document Type"::" ");
+                recLedgerEntry.SETFILTER(Quantity, '<0');
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decTranOut := -recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Transfer);
+                recLedgerEntry.SETRANGE("Document Type", recLedgerEntry."Document Type"::"Transfer Receipt");
+                recLedgerEntry.SETFILTER(Quantity, '<0');
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decTranOut += -recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Consumption);
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decConsump := -recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal1);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::Purchase);
+                recLedgerEntry.SETFILTER("Document Type", '%1|%2', recLedgerEntry."Document Type"::"Purchase Return Shipment",
+                                                                   recLedgerEntry."Document Type"::"Purchase Credit Memo");
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decPurchRet := -recLedgerEntry.Quantity;
+                END;
+
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                recLedgerEntry.SETFILTER("Posting Date", '%1..%2', dtStartDate, dtEndDate);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal2);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                recLedgerEntry.SETRANGE("Entry Type", recLedgerEntry."Entry Type"::"Negative Adjmt.");
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decOutAdjmt := -recLedgerEntry.Quantity;
+                END;
+
+                /*decClosing := decOpening + (decPurchased + decTransferred + decOutput + decSaleRet + decInAdjmt) -
+                              (decSales + decTranOut + decConsump + decPurchRet + decOutAdjmt);*/
+                //closing Stock
+                recLedgerEntry.RESET;
+                recLedgerEntry.SETCURRENTKEY("Item No.", "Posting Date", "Location Code", "Entry Type", "Document Type", Quantity, "Variant Code");
+                recLedgerEntry.SETRANGE("Item No.", Item."No.");
+                recLedgerEntry.SETRANGE("Posting Date", 0D, dtEndDate);
+                //recLedgerEntry.SETRANGE(recLedgerEntry."Stock Reg Skip",FALSE);
+                //recLedgerEntry.SETFILTER("Posting Date", '..%1', dtStartDate-1);
+                IF cdGlobal1 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 1 Code", cdGlobal1);
+                IF cdGlobal2 <> '' THEN
+                    recLedgerEntry.SETRANGE("Global Dimension 2 Code", cdGlobal2);
+                IF cdLocation <> '' THEN
+                    recLedgerEntry.SETRANGE("Location Code", cdLocation);
+                IF MillFilter <> '' THEN
+                    recLedgerEntry.SETRANGE("Variant Code", MillFilter);
+                IF recLedgerEntry.FIND('-') THEN BEGIN
+                    recLedgerEntry.CALCSUMS(Quantity);
+                    decClosing += recLedgerEntry.Quantity;
+                END;
+
+                // Closing ends
+                IF LocationRec.GET(cdLocation) THEN;
+
+                IF blnNonZero THEN BEGIN
+                    IF decClosing = 0 THEN BEGIN
+                        IF decOpening = 0 THEN
+                            CurrReport.SKIP;
+                    END;
+                END;
+                ValueEntry.RESET;
+                ValueEntry.SETRANGE("Item No.", Item."No.");
+                ValueEntry.SETRANGE("Posting Date", Item."Date Filter");
+                IF ValueEntry.FINDFIRST THEN BEGIN
+                    ClosingQTY += ValueEntry."Invoiced Quantity";
+                END;
+
+
+                decGrandOpening += decOpening;
+                decGrandPurchased += decPurchased;
+                decGrandTransferred += decTransferred;
+                decGrandOutput += decOutput;
+                decGrandSaleRet += decSaleRet;
+                decGrandInAdjmt += decInAdjmt;
+                decGrandSales += decSales;
+                decGrandTranOut += decTranOut;
+                decGrandConsump += decConsump;
+                decGrandPurchRet += decPurchRet;
+                decGrandOutAdjmt += decOutAdjmt;
+                decGrandClosing += decClosing;
+                DecGrandAssemblyConsumption += AssemblyConsumption;
+                DecGrandAssemblyOutput += AssemblyOutput;
+
+            end;
+
+            trigger OnPreDataItem()
+            begin
+
+                recComInfo.GET();
+
+                CompName := recComInfo.Name;
+                txtDateFilter := Item.GETFILTER("Date Filter");
+                cdGlobal1 := Item.GETFILTER("Global Dimension 1 Filter");
+                cdGlobal2 := Item.GETFILTER("Global Dimension 2 Filter");
+                cdLocation := Item.GETFILTER("Location Filter");
+                MillFilter := Item.GETFILTER(Item."Variant Filter");
+                recGLSetup.GET();
+
+                IF STRPOS(cdGlobal1, '..') <> 0 THEN
+                    ERROR('Select only one value in dimension filter');
+                IF STRPOS(cdGlobal1, '|') <> 0 THEN
+                    ERROR('Select only one value in dimension filter');
+
+                IF STRPOS(cdGlobal2, '..') <> 0 THEN
+                    ERROR('Select only one value in dimension filter');
+                IF STRPOS(cdGlobal2, '|') <> 0 THEN
+                    ERROR('Select only one value in dimension filter');
+
+                IF STRPOS(cdLocation, '..') <> 0 THEN
+                    ERROR('Select only one value in location filter');
+                IF STRPOS(cdLocation, '|') <> 0 THEN
+                    ERROR('Select only one value in Location filter');
+
+                IF cdGlobal1 <> '' THEN BEGIN
+                    recDimension.GET(recGLSetup."Global Dimension 1 Code");
+                    txtDateFilter := txtDateFilter + ', ' + recDimension.Name + ' - ' + cdGlobal1;
+                END;
+
+                IF cdGlobal2 <> '' THEN BEGIN
+                    recDimension.GET(recGLSetup."Global Dimension 2 Code");
+                    txtDateFilter := txtDateFilter + ', ' + recDimension.Name + ' - ' + cdGlobal2;
+                END;
+
+                IF cdLocation <> '' THEN
+                    txtDateFilter := txtDateFilter + ', ' + 'Location - ' + cdLocation;
+
+                IF MillFilter <> '' THEN
+                    txtDateFilter := txtDateFilter + ', ' + 'Mill - ' + MillFilter;
+
+
+                dtStartDate := Item.GETRANGEMIN("Date Filter");
+                dtEndDate := Item.GETRANGEMAX("Date Filter");
+            end;
+        }
+    }
+
+    requestpage
+    {
+
+        layout
+        {
+            area(content)
+            {
+                field("Print Non Zero Only"; blnNonZero)
+                {
+                    ApplicationArea = All;
+                }
+            }
+        }
+
+        actions
+        {
+        }
+    }
+
+    labels
+    {
+    }
+
+    var
+        recComInfo: Record 79;
+        txtDateFilter: Text[100];
+        dtStartDate: Date;
+        dtEndDate: Date;
+        recLedgerEntry: Record 32;
+        txtCustomer: Text[100];
+        cdGlobal1: Code[20];
+        cdGlobal2: Code[20];
+        recGLSetup: Record 98;
+        recDimension: Record 348;
+        blnNonZero: Boolean;
+        cdLocation: Code[20];
+        decOpening: Decimal;
+        decTotalOpening: Decimal;
+        decGrandOpening: Decimal;
+        decPurchased: Decimal;
+        decTotalPurchased: Decimal;
+        decGrandPurchased: Decimal;
+        decTransferred: Decimal;
+        decTotalTransferred: Decimal;
+        decGrandTransferred: Decimal;
+        decOutput: Decimal;
+        decTotalOutput: Decimal;
+        decGrandOutput: Decimal;
+        decSaleRet: Decimal;
+        decTotalSaleRet: Decimal;
+        decGrandSaleRet: Decimal;
+        decInAdjmt: Decimal;
+        decTotalInAdjmt: Decimal;
+        decGrandInAdjmt: Decimal;
+        decSales: Decimal;
+        decTotalSales: Decimal;
+        decGrandSales: Decimal;
+        decTranOut: Decimal;
+        decTotalTranOut: Decimal;
+        decGrandTranOut: Decimal;
+        decConsump: Decimal;
+        decTotalConsump: Decimal;
+        decGrandConsump: Decimal;
+        decPurchRet: Decimal;
+        decTotalPurchRet: Decimal;
+        decGrandPurchRet: Decimal;
+        decOutAdjmt: Decimal;
+        decTotalOutAdjmt: Decimal;
+        decGrandOutAdjmt: Decimal;
+        decClosing: Decimal;
+        decTotalClosing: Decimal;
+        decGrandClosing: Decimal;
+        MillFilter: Text[30];
+        LocationRec: Record 14;
+        CompName: Text[200];
+        UsePreComp: Boolean;
+        ValueEntry: Record 5802;
+        ClosingQTY: Decimal;
+        AssemblyOutput: Decimal;
+        AssemblyConsumption: Decimal;
+        DecGrandAssemblyOutput: Decimal;
+        DecGrandAssemblyConsumption: Decimal;
+}
+
